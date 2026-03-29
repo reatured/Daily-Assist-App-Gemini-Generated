@@ -1,0 +1,107 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+    function isValidString(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+             request.resource.data[field].size() >= minLen &&
+             request.resource.data[field].size() <= maxLen;
+    }
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+             (request.resource.data[field] is string &&
+              request.resource.data[field].size() >= minLen &&
+              request.resource.data[field].size() <= maxLen);
+    }
+
+    // Domain Validators
+    function isValidUserProfile() {
+      return hasOnlyAllowedFields(['name', 'timezone', 'preferences']) &&
+             isValidString('name', 1, 100) &&
+             isValidOptionalString('timezone', 1, 50);
+    }
+
+    function isValidDailyLogEntry() {
+      return hasOnlyAllowedFields(['timestamp', 'category', 'text', 'createdAt']) &&
+             isValidString('timestamp', 1, 50) &&
+             isValidString('category', 1, 50) &&
+             isValidString('text', 0, 5000) &&
+             request.resource.data.createdAt is number;
+    }
+
+    function isValidTask() {
+      return hasOnlyAllowedFields(['title', 'project', 'dueDate', 'status', 'priority', 'notes', 'createdAt', 'completedAt']) &&
+             isValidString('title', 1, 200) &&
+             isValidOptionalString('project', 0, 100) &&
+             isValidOptionalString('dueDate', 0, 20) &&
+             request.resource.data.status in ['pending', 'in_progress', 'done', 'aborted'] &&
+             request.resource.data.priority in ['high', 'medium', 'low', 'backlog'] &&
+             isValidOptionalString('notes', 0, 5000) &&
+             request.resource.data.createdAt is number &&
+             (!('completedAt' in request.resource.data) || request.resource.data.completedAt is number);
+    }
+
+    function isValidProjectItem() {
+      return hasOnlyAllowedFields(['type', 'title', 'status', 'notes', 'date', 'createdAt']) &&
+             request.resource.data.type in ['stock', 'xhs', 'work', 'jobSearch'] &&
+             isValidString('title', 1, 200) &&
+             isValidOptionalString('status', 0, 100) &&
+             isValidOptionalString('notes', 0, 5000) &&
+             isValidOptionalString('date', 0, 50) &&
+             request.resource.data.createdAt is number;
+    }
+
+    function isValidHealthIssue() {
+      return hasOnlyAllowedFields(['name', 'startDate', 'status', 'dailyLog', 'createdAt']) &&
+             isValidString('name', 1, 200) &&
+             isValidString('startDate', 1, 20) &&
+             request.resource.data.status in ['active', 'resolved'] &&
+             request.resource.data.createdAt is number &&
+             (!('dailyLog' in request.resource.data) || request.resource.data.dailyLog is list);
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserProfile();
+      allow update: if isOwner(userId) && isValidUserProfile();
+      allow delete: if isOwner(userId);
+
+      match /dailyLogs/{dateStr}/entries/{entryId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidDailyLogEntry();
+        allow update: if isOwner(userId) && isValidDailyLogEntry();
+        allow delete: if isOwner(userId);
+      }
+
+      match /tasks/{taskId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidTask();
+        allow update: if isOwner(userId) && isValidTask();
+        allow delete: if isOwner(userId);
+      }
+
+      match /projects/{projectId}/items/{itemId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidProjectItem();
+        allow update: if isOwner(userId) && isValidProjectItem();
+        allow delete: if isOwner(userId);
+      }
+
+      match /health/{issueId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidHealthIssue();
+        allow update: if isOwner(userId) && isValidHealthIssue();
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}

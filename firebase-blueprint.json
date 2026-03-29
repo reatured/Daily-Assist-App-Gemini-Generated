@@ -1,0 +1,102 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile and preferences",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "User's display name" },
+        "timezone": { "type": "string", "description": "User's preferred timezone" },
+        "preferences": { "type": "object", "description": "User preferences" }
+      },
+      "required": ["name"]
+    },
+    "DailyLogEntry": {
+      "title": "DailyLogEntry",
+      "description": "A single entry in a daily log",
+      "type": "object",
+      "properties": {
+        "timestamp": { "type": "string", "format": "date-time", "description": "Time of the entry" },
+        "category": { "type": "string", "description": "Category emoji or name" },
+        "text": { "type": "string", "description": "Log content" },
+        "createdAt": { "type": "number", "description": "Creation timestamp" }
+      },
+      "required": ["timestamp", "category", "text", "createdAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "A task in the task manager",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Task title" },
+        "project": { "type": "string", "description": "Project tag" },
+        "dueDate": { "type": "string", "description": "Due date (YYYY-MM-DD)" },
+        "status": { "type": "string", "enum": ["pending", "in_progress", "done", "aborted"], "description": "Task status" },
+        "priority": { "type": "string", "enum": ["high", "medium", "low", "backlog"], "description": "Task priority" },
+        "notes": { "type": "string", "description": "Additional notes" },
+        "createdAt": { "type": "number", "description": "Creation timestamp" },
+        "completedAt": { "type": "number", "description": "Completion timestamp" }
+      },
+      "required": ["title", "status", "priority", "createdAt"]
+    },
+    "ProjectItem": {
+      "title": "ProjectItem",
+      "description": "An item belonging to a project (Stock, XHS, Work, JobSearch)",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["stock", "xhs", "work", "jobSearch"], "description": "Type of project item" },
+        "title": { "type": "string", "description": "Title or Ticker or Company" },
+        "status": { "type": "string", "description": "Status of the item" },
+        "notes": { "type": "string", "description": "Notes or Script" },
+        "date": { "type": "string", "description": "Relevant date" },
+        "createdAt": { "type": "number", "description": "Creation timestamp" }
+      },
+      "required": ["type", "title", "createdAt"]
+    },
+    "HealthIssue": {
+      "title": "HealthIssue",
+      "description": "An active or resolved health issue",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the issue" },
+        "startDate": { "type": "string", "description": "Start date (YYYY-MM-DD)" },
+        "status": { "type": "string", "enum": ["active", "resolved"], "description": "Status of the issue" },
+        "dailyLog": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": { "type": "string", "description": "Date of log" },
+              "severity": { "type": "number", "description": "Severity 1-10" },
+              "notes": { "type": "string", "description": "Notes" }
+            }
+          }
+        },
+        "createdAt": { "type": "number", "description": "Creation timestamp" }
+      },
+      "required": ["name", "startDate", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document"
+    },
+    "/users/{userId}/dailyLogs/{dateStr}/entries/{entryId}": {
+      "schema": { "$ref": "#/entities/DailyLogEntry" },
+      "description": "Daily log entries for a specific date"
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "User tasks"
+    },
+    "/users/{userId}/projects/{projectId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/ProjectItem" },
+      "description": "Items for a specific project"
+    },
+    "/users/{userId}/health/{issueId}": {
+      "schema": { "$ref": "#/entities/HealthIssue" },
+      "description": "User health issues"
+    }
+  }
+}

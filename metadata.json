@@ -1,0 +1,5 @@
+{
+  "name": "Daily Assist",
+  "description": "A personal life OS app with daily logs, task management, project tracking, and health check-ins.",
+  "requestFramePermissions": ["notifications"]
+}
